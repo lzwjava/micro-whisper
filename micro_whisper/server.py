@@ -5,6 +5,7 @@ import json
 import subprocess
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Literal
 from tempfile import NamedTemporaryFile
 
 import torch
@@ -74,11 +75,11 @@ def parse_audio(data):
         return torch.frombuffer(bytearray(data), dtype=torch.float32)
 
 
-async def results(state, samples):
+async def results(state, samples, language):
     windows = samples.split(WINDOW)
     for number, window in enumerate(windows, 1):
         text = await run_in_threadpool(
-            transcribe_samples, state.model, state.vocabulary, window
+            transcribe_samples, state.model, state.vocabulary, window, language
         )
         yield json.dumps({"part": number, "total": len(windows), "text": text}) + "\n"
 
@@ -93,7 +94,7 @@ async def reserve_model(request: Request):
 
 
 @app.post("/transcribe", dependencies=[Depends(reserve_model)])
-async def upload(request: Request):
+async def upload(request: Request, language: Literal["en", "zh"] = "en"):
     with NamedTemporaryFile() as output:
         try:
             await asyncio.wait_for(save_upload(request, output), timeout=90)
@@ -102,6 +103,6 @@ async def upload(request: Request):
         else:
             samples = await run_in_threadpool(decode, output.name)
     return StreamingResponse(
-        results(request.app.state, samples), media_type="application/x-ndjson",
+        results(request.app.state, samples, language), media_type="application/x-ndjson",
         headers={"Cache-Control": "no-store, no-transform"},
     )

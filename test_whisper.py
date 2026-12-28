@@ -20,12 +20,16 @@ class WhisperTests(unittest.TestCase):
         torch.testing.assert_close(block(tokens, audio)[:, :2], prefix)
 
     def test_first_token_must_be_text(self):
-        logits = torch.zeros(51864)
+        logits = torch.zeros(51865)
         logits[[42, SPACE, END, END + 1]] = torch.arange(1., 5.)
         self.assertEqual(next_token(logits, first=True), 42)
 
+    def test_last_multilingual_text_token_is_allowed(self):
+        logits = torch.arange(51865.)
+        self.assertEqual(next_token(logits, first=True), 50256)
+
     def test_end_is_allowed_after_text(self):
-        logits = torch.arange(51864.)
+        logits = torch.arange(51865.)
         self.assertEqual(next_token(logits, first=False), END)
 
 

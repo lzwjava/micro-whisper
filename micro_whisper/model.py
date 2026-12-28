@@ -1,4 +1,4 @@
-"""Whisper tiny.en. Module names match the pretrained checkpoint."""
+"""Multilingual Whisper tiny. Module names match the pretrained checkpoint."""
 
 import torch
 from torch import nn
@@ -70,7 +70,7 @@ class AudioEncoder(nn.Module):
 class TextDecoder(nn.Module):
     def __init__(self):
         super().__init__()
-        self.token_embedding = nn.Embedding(51864, 384)
+        self.token_embedding = nn.Embedding(51865, 384)
         self.positional_embedding = nn.Parameter(torch.zeros(448, 384))
         self.blocks = nn.ModuleList(Block(384, 6, decoder=True) for _ in range(4))
         self.ln = nn.LayerNorm(384)

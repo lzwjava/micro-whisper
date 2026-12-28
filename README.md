@@ -2,7 +2,7 @@
 
 A small PyTorch implementation of [Whisper](https://github.com/openai/whisper)
 for learning how speech becomes text. The model uses OpenAI's pretrained
-`tiny.en` weights and vocabulary. All inference code lives in this directory.
+multilingual `tiny` weights and vocabulary. All inference code lives in this directory.
 
 ## Run
 
@@ -18,7 +18,10 @@ say -o /tmp/hello.aiff "Hello world. This is a simple test of speech recognition
 python -m micro_whisper /tmp/hello.aiff --trace
 ```
 
-The first run downloads about 76 MB into `~/.cache/micro-whisper/`.
+English is the default. For Chinese, use `python -m micro_whisper memo.wav --chinese`
+or `--language zh`. Both modes transcribe speech in the selected language.
+
+The first run with the multilingual model downloads about 76 MB into `~/.cache/micro-whisper/`.
 Later runs work offline. Omit `--trace` to print only the transcript.
 
 ```text
@@ -27,7 +30,7 @@ log-Mel (1, 80, 3000) -> encoder (1, 1500, 384)
  2159  b' World'
    11  b','
 ...
-Hello World, this is a simple test of speech recognition.
+Hello world, this is a simple test of speech recognition.
 ```
 
 ## Website
@@ -38,7 +41,8 @@ Hello World, this is a simple test of speech recognition.
 python -m uvicorn micro_whisper.server:app --port 10500
 ```
 
-Open <http://127.0.0.1:10500/> and drop an MP3, M4A, AAC or WAV. On an iPhone,
+Open <http://127.0.0.1:10500/>, select **English** or **中文** in the header,
+then drop an MP3, M4A, AAC or WAV. On an iPhone,
 share a Voice Memo to Files, then tap **Choose audio** and select it. Keep the
 page open until transcription finishes. Edit, copy, or download the result.
 
@@ -50,6 +54,7 @@ There is no account or transcript history.
 
 ```sh
 curl -N --data-binary @memo.m4a http://127.0.0.1:10500/transcribe
+curl -N --data-binary @chinese.wav 'http://127.0.0.1:10500/transcribe?language=zh'
 ```
 
 The [Supervisor configs](deploy/) run the CPU service on loopback and a
@@ -70,8 +75,8 @@ Follow one clip through these steps.
    the second convolution halves the frame count. Four encoder blocks let
    each of the 1,500 positions attend to the whole recording. Each position
    now holds 384 numbers.
-3. **Audio memory to next token** — The decoder starts with two instructions,
-   start of transcript and no timestamps. Causal self-attention reads the
+3. **Audio memory to next token** — The decoder starts with four tokens for the
+   transcript start, spoken language, transcription task and no timestamps. Causal self-attention reads the
    text so far. Cross-attention uses text as queries and the encoder output
    as keys and values. Look at the two calls to `Attention` in `Block.forward`
    to see how the source changes.
@@ -86,7 +91,7 @@ Run `python -m unittest -v` to check the log floor, causal mask and token rules.
 
 ## Scope
 
-The CLI handles one English clip of up to 30 seconds on CPU. The encoder runs once.
+The CLI handles one English or Chinese clip of up to 30 seconds on CPU. The encoder runs once.
 The decoder recomputes the full prefix at every step to keep the loop easy
 to follow. There is no KV cache, beam search, timestamp prediction, or
 context carried between windows. Noisy or quiet clips can produce invented text.

@@ -19,7 +19,8 @@ em{color:var(--red)}
 p{margin:14px auto 34px;color:var(--muted);font-size:17px}
 button{background:var(--ink);color:white;border:0;border-radius:12px;padding:14px 24px;font:600 16px/1.4 inherit;font-family:inherit;font-size:16px;cursor:pointer}
 button:hover{background:#484039}
-button:focus-visible{outline:3px solid var(--red);outline-offset:4px}
+select{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:8px;background:white;padding:7px}
+select:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:4px}
 #drop{background:white;border:1.5px dashed #bdb6ab;border-radius:24px;padding:44px 12px;transition:.2s}
 #drop.over{background:#fff1e8;border-color:var(--red)}
 #wave{display:block;width:min(94%,418px);height:auto;margin:0 auto 24px;color:#d45834}
@@ -40,7 +41,10 @@ footer{border-top:1px solid var(--line);font-size:13px}
 </style>
 <header>
 <div class="brand"><svg class="logo" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 10v4"/></svg>Micro Whisper</div>
-<small>English only</small>
+<select id="language" aria-label="Spoken language">
+<option value="en">English</option>
+<option value="zh" lang="zh">中文</option>
+</select>
 </header>
 <main>
 <h1>Audio to <em>text.</em></h1>
@@ -62,9 +66,10 @@ footer{border-top:1px solid var(--line);font-size:13px}
 </section>
 <div id="error" role="alert"></div>
 </main>
-<footer><span>Powered by Whisper tiny.en</span><span>Audio is processed on the server and discarded.</span></footer>
+<footer><span>Powered by Whisper tiny</span><span>Audio is processed on the server and discarded.</span></footer>
 <script>
 const $ = selector => document.querySelector(selector);
+const language = $('#language');
 const picker = $('#file'), drop = $('#drop'), output = $('#transcript'), progress = $('progress');
 const message = $('#status'), error = $('#error');
 const envelope = [2,5,9,5,12,24,10,6,14,32,42,25,13,21,11,5,16,29,20,11,6,12,5,2];
@@ -79,6 +84,7 @@ for (let i = 0; i < 83; i++) {
 }
 
 function showResult(active) {
+  language.disabled = active;
   drop.hidden = active;
   $('#limits').hidden = active;
   $('#result').hidden = !active;
@@ -89,7 +95,7 @@ function display(part) {
   progress.max = part.total;
   progress.value = part.part;
   message.textContent = 'Transcribing · ' + part.part + ' of ' + part.total + ' sections';
-  output.value = [output.value, part.text].filter(Boolean).join(' ');
+  output.value = [output.value, part.text].filter(Boolean).join(output.lang === 'zh' ? '' : ' ');
   output.hidden = !output.value;
 }
 
@@ -109,7 +115,7 @@ async function readTranscript(response) {
 }
 
 async function send(file) {
-  const response = await fetch('/transcribe', {method:'POST', body:file});
+  const response = await fetch('/transcribe?language=' + language.value, {method:'POST', body:file});
   if (!response.ok) {
     const detail = response.headers.get('content-type')?.includes('application/json')
       ? (await response.json()).detail : 'Upload failed. Please try again.';
@@ -131,6 +137,7 @@ async function start(file) {
     $('#name').textContent = file.name;
     $('#actions').hidden = output.hidden = $('#reset').hidden = true;
     output.readOnly = true;
+    output.lang = language.value;
     output.value = '';
     progress.hidden = false;
     progress.removeAttribute('value');

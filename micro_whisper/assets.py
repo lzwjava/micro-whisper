@@ -1,4 +1,4 @@
-"""Download the two data files needed for English inference."""
+"""Download the two data files needed for multilingual inference."""
 
 import base64
 from pathlib import Path
@@ -20,8 +20,8 @@ def cached_file(url, digest):
 
 
 def load_model():
-    digest = "d3dd57d32accea0b295c96e26691aa14d8822fac7d9d27d5dc00b4ca2826dd03"
-    url = f"https://openaipublic.azureedge.net/main/whisper/models/{digest}/tiny.en.pt"
+    digest = "65147644a518d12f04e32d6f3b26facc3f8dd46e5390956a9424a650c0ce22b9"
+    url = f"https://openaipublic.azureedge.net/main/whisper/models/{digest}/tiny.pt"
     checkpoint = torch.load(cached_file(url, digest), map_location="cpu", weights_only=True)
     model = Whisper()
     model.load_state_dict(checkpoint["model_state_dict"])
@@ -29,7 +29,7 @@ def load_model():
 
 
 def load_vocabulary():
-    url = "https://raw.githubusercontent.com/openai/whisper/main/whisper/assets/gpt2.tiktoken"
-    digest = "306cd27f03c1a714eca7108e03d66b7dc042abe8c258b44c199a7ed9838dd930"
+    url = "https://raw.githubusercontent.com/openai/whisper/main/whisper/assets/multilingual.tiktoken"
+    digest = "b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126"
     lines = cached_file(url, digest).read_bytes().splitlines()
     return {int(rank): base64.b64decode(piece) for piece, rank in map(bytes.split, lines)}
