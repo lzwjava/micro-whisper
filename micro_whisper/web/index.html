@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Micro Whisper · Audio to text</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#28241f;--muted:#706961;--red:#bf4427;--line:#dedad2}
+body{margin:0;background:#faf9f5;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,footer{width:min(1080px,90%);margin:auto;padding:25px 0}
+header{border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:660;letter-spacing:-.65px}
+.logo{background:var(--red);border-radius:10px;padding:5px;color:white}
+small,footer,#status{color:var(--muted);font-size:14px}
+main{width:min(740px,92%);margin:clamp(46px,8vh,100px) auto;text-align:center}
+h1{font:normal clamp(54px,8vw,86px)/1.1 Georgia,serif;letter-spacing:-.057em;margin:0}
+em{color:var(--red)}
+p{margin:14px auto 34px;color:var(--muted);font-size:17px}
+button{background:var(--ink);color:white;border:0;border-radius:12px;padding:14px 24px;font:600 16px/1.4 inherit;font-family:inherit;font-size:16px;cursor:pointer}
+button:hover{background:#484039}
+button:focus-visible{outline:3px solid var(--red);outline-offset:4px}
+#drop{background:white;border:1.5px dashed #bdb6ab;border-radius:24px;padding:44px 12px;transition:.2s}
+#drop.over{background:#fff1e8;border-color:var(--red)}
+#wave{display:block;width:min(94%,418px);height:auto;margin:0 auto 24px;color:#d45834}
+h2{font-size:23px;letter-spacing:-.7px;margin:0 0 6px}
+#choose{display:inline-flex;align-items:center;gap:10px;margin-top:24px}
+#limits{display:block;margin:18px auto}
+#result{background:#fff;border:1px solid var(--line);padding:26px;border-radius:20px;text-align:left}
+#name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#reset,#actions button{font-size:14px;white-space:nowrap;padding:10px 15px}
+#reset,#save{color:var(--ink);background:#f2f0eb}
+progress{width:100%;accent-color:var(--red);height:9px;margin:16px 0}
+#transcript{width:100%;min-height:215px;resize:vertical;border:0;border-block:1px solid var(--line);font:18px/1.7 Georgia,serif;padding:18px 0;color:inherit;margin:18px 0;background:transparent}
+#actions{text-align:right}
+#error{color:#a52e17;font-size:15px;margin:16px 0}
+footer{border-top:1px solid var(--line);font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:550px){footer{flex-direction:column;text-align:center}header{padding:18px 0}#drop{padding:36px 8px}#result{padding:16px}p{font-size:16px}#limits{font-size:13px}.brand{font-size:17px}}
+</style>
+<header>
+<div class="brand"><svg class="logo" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 10v4"/></svg>Micro Whisper</div>
+<small>English only</small>
+</header>
+<main>
+<h1>Audio to <em>text.</em></h1>
+<p>Turn a recording or voice memo into an editable transcript.</p>
+<input id="file" type="file" accept=".mp3,.m4a,.wav,.aac,.mp4,audio/mpeg,audio/mp4,audio/wav,audio/aac" hidden>
+<section id="drop">
+<svg id="wave" viewBox="0 0 420 90" aria-hidden="true"></svg>
+<h2>Drop your audio here</h2>
+<small>MP3, M4A (Apple Voice Memos), WAV or AAC</small><br>
+<button id="choose"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13V2m-5 5 5-5 5 5M2 13v4q0 1 1 1h14q1 0 1-1v-4"/></svg>Choose audio</button>
+</section>
+<small id="limits">Up to 10 minutes · 32 MB per recording</small>
+<section id="result" hidden>
+<div class="row"><span id="name"></span><button id="reset">New file</button></div>
+<progress aria-label="Transcription progress"></progress>
+<div id="status" role="status"></div>
+<textarea id="transcript" aria-label="Transcript" hidden></textarea>
+<div id="actions" hidden><button id="save">Download .txt</button> <button id="copy">Copy text</button></div>
+</section>
+<div id="error" role="alert"></div>
+</main>
+<footer><span>Powered by Whisper tiny.en</span><span>Audio is processed on the server and discarded.</span></footer>
+<script>
+const $ = selector => document.querySelector(selector);
+const picker = $('#file'), drop = $('#drop'), output = $('#transcript'), progress = $('progress');
+const message = $('#status'), error = $('#error');
+const envelope = [2,5,9,5,12,24,10,6,14,32,42,25,13,21,11,5,16,29,20,11,6,12,5,2];
+for (let i = 0; i < 83; i++) {
+  const x = i * 5 + 5;
+  const height = envelope[Math.floor(i * envelope.length / 83)] * (.35 + .65 * Math.abs(Math.sin(i * 2.4)));
+  const bar = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  for (const [key,value] of Object.entries({x, y:45-height, width:3, height:2*height, rx:1.5, fill:'currentColor'})) {
+    bar.setAttribute(key,value);
+  }
+  $('#wave').append(bar);
+}
+
+function showResult(active) {
+  drop.hidden = active;
+  $('#limits').hidden = active;
+  $('#result').hidden = !active;
+  error.textContent = '';
+}
+
+function display(part) {
+  progress.max = part.total;
+  progress.value = part.part;
+  message.textContent = 'Transcribing · ' + part.part + ' of ' + part.total + ' sections';
+  output.value = [output.value, part.text].filter(Boolean).join(' ');
+  output.hidden = !output.value;
+}
+
+async function readTranscript(response) {
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+  while (true) {
+    const {done, value} = await reader.read();
+    if (done) {
+      return;
+    } else {
+      const lines = (buffer + value).split('\n');
+      buffer = lines.pop();
+      lines.forEach(line => display(JSON.parse(line)));
+    }
+  }
+}
+
+async function send(file) {
+  const response = await fetch('/transcribe', {method:'POST', body:file});
+  if (!response.ok) {
+    const detail = response.headers.get('content-type')?.includes('application/json')
+      ? (await response.json()).detail : 'Upload failed. Please try again.';
+    throw new Error(detail);
+  } else {
+    message.textContent = 'Transcribing…';
+    await readTranscript(response);
+  }
+}
+
+async function start(file) {
+  if (!file || drop.hidden) {
+    return;
+  } else if (!file.size || file.size > 32 * 1024 * 1024) {
+    error.textContent = 'Choose a nonempty recording up to 32 MB.';
+    return;
+  } else {
+    showResult(true);
+    $('#name').textContent = file.name;
+    $('#actions').hidden = output.hidden = $('#reset').hidden = true;
+    output.readOnly = true;
+    output.value = '';
+    progress.hidden = false;
+    progress.removeAttribute('value');
+    message.textContent = 'Uploading and preparing audio…';
+  }
+  try {
+    await send(file);
+    message.textContent = output.value ? 'Transcript ready · Edit the text below' : 'No speech detected.';
+  } catch (err) {
+    message.textContent = output.value ? 'Partial transcript' : 'Could not transcribe this file.';
+    error.textContent = err.message;
+  } finally {
+    progress.hidden = true;
+    output.readOnly = $('#reset').hidden = false;
+    $('#actions').hidden = !output.value;
+  }
+}
+
+$('#choose').onclick = () => picker.click();
+picker.onchange = () => {
+  start(picker.files[0]);
+  picker.value = '';
+};
+document.ondragover = event => { event.preventDefault(); drop.classList.add('over'); };
+document.ondragleave = () => drop.classList.remove('over');
+document.ondrop = event => {
+  event.preventDefault();
+  drop.classList.remove('over');
+  start(event.dataTransfer.files[0]);
+};
+$('#reset').onclick = () => showResult(false);
+$('#copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(output.value);
+    $('#copy').textContent = 'Copied!';
+    setTimeout(() => { $('#copy').textContent = 'Copy text'; }, 1800);
+  } catch {
+    output.select();
+    error.textContent = 'Text selected. Use your device’s Copy command.';
+  }
+};
+$('#save').onclick = () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([output.value], {type:'text/plain'}));
+  link.download = $('#name').textContent.replace(/\.[^.]+$/, '') + '.txt';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+</script>
+</html>
