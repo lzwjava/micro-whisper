@@ -41,10 +41,10 @@ Hello world, this is a simple test of speech recognition.
 python -m uvicorn micro_whisper.server:app --port 10500
 ```
 
-Open <http://127.0.0.1:10500/>, select **English** or **中文** in the header,
-then drop an MP3, M4A, AAC or WAV. On an iPhone,
-share a Voice Memo to Files, then tap **Choose audio** and select it. Keep the
-page open until transcription finishes. Edit, copy, or download the result.
+Open <http://127.0.0.1:10500/> and drop an MP3, M4A, AAC or WAV. On an iPhone,
+share a Voice Memo to Files, then tap **Choose audio** and select it. The page
+then asks for the spoken language (**English** or **中文**); press **Transcribe**.
+Keep the page open until transcription finishes. Edit, copy, or download the result.
 
 [The web server](micro_whisper/server.py) accepts one recording at a time
 (up to 10 minutes and 32 MB). It deletes the temporary file after decoding.
