@@ -16,10 +16,11 @@ small,footer,#status{color:var(--muted);font-size:14px}
 main{width:min(740px,92%);margin:clamp(46px,8vh,100px) auto;text-align:center}
 h1{font:normal clamp(54px,8vw,86px)/1.1 Georgia,serif;letter-spacing:-.057em;margin:0}
 em{color:var(--red)}
-p{margin:14px auto 34px;color:var(--muted);font-size:17px}
+p{margin:14px auto 22px;color:var(--muted);font-size:17px}
+.lang{display:inline-flex;align-items:center;gap:9px;margin:0 auto 30px;color:var(--muted);font-size:14px}
 button{background:var(--ink);color:white;border:0;border-radius:12px;padding:14px 24px;font:600 16px/1.4 inherit;font-family:inherit;font-size:16px;cursor:pointer}
 button:hover{background:#484039}
-select{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:8px;background:white;padding:7px}
+select{font:inherit;font-size:14px;color:var(--ink);border:1px solid var(--line);border-radius:8px;background:white;padding:6px 8px;cursor:pointer}
 select:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:4px}
 #drop{background:white;border:1.5px dashed #bdb6ab;border-radius:24px;padding:44px 12px;transition:.2s}
 #drop.over{background:#fff1e8;border-color:var(--red)}
@@ -41,14 +42,16 @@ footer{border-top:1px solid var(--line);font-size:13px}
 </style>
 <header>
 <div class="brand"><svg class="logo" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4m4.5-8v12M12 3v18m4.5-14v10M21 10v4"/></svg>Micro Whisper</div>
-<select id="language" aria-label="Spoken language">
-<option value="en">English</option>
-<option value="zh" lang="zh">中文</option>
-</select>
 </header>
 <main>
 <h1>Audio to <em>text.</em></h1>
 <p>Turn a recording or voice memo into an editable transcript.</p>
+<label class="lang">Spoken language
+<select id="language">
+<option value="en">English</option>
+<option value="zh" lang="zh">中文</option>
+</select>
+</label>
 <input id="file" type="file" accept=".mp3,.m4a,.wav,.aac,.mp4,audio/mpeg,audio/mp4,audio/wav,audio/aac" hidden>
 <section id="drop">
 <svg id="wave" viewBox="0 0 420 90" aria-hidden="true"></svg>
